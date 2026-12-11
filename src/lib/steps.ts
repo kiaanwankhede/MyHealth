@@ -74,8 +74,12 @@ export function yearChange(days: readonly DailySteps[], goal: number): YearChang
 export type RetroGoal =
   /** Today's goal isn't met yet. */
   | { state: 'today'; stepsNeeded: number }
-  /** The last `coveredDays` days together hit the goal; `stepsNeeded` more covers `nextDays`. */
-  | { state: 'extend'; coveredDays: number; nextDays: number; stepsNeeded: number }
+  /**
+   * The last `coveredDays` days together hit the goal; `stepsNeeded` more steps today would cover
+   * `nextDays` (often a jump: once the weakest stretch is paid off, the older days follow) out of
+   * `totalDays` with data.
+   */
+  | { state: 'extend'; coveredDays: number; nextDays: number; totalDays: number; stepsNeeded: number }
   /** Every day we have data for is covered. */
   | { state: 'all'; coveredDays: number };
 
@@ -94,18 +98,33 @@ export function retroGoal(newestFirst: readonly number[], goal: number): RetroGo
 
   // Extend the window one day at a time while the combined total still reaches goal × days.
   // It stops at the first day that falls short, even if a longer window would pass again.
+  const now = coverage(newestFirst, goal);
+  if (now.stepsNeeded === 0) return { state: 'all', coveredDays: now.covered };
+
+  // That shortfall is a bottleneck: once today's steps pay it off, the window usually jumps past
+  // it, because the older days only add surplus. Say how far, instead of just one more day.
+  const after = coverage([today + now.stepsNeeded, ...newestFirst.slice(1)], goal);
+  return {
+    state: 'extend',
+    coveredDays: now.covered,
+    nextDays: after.covered,
+    totalDays: newestFirst.length,
+    stepsNeeded: now.stepsNeeded,
+  };
+}
+
+/** How many recent days reach goal × days in total, and the steps short at the first day that doesn't (0 if none). */
+function coverage(newestFirst: readonly number[], goal: number): { covered: number; stepsNeeded: number } {
   let covered = 1;
-  let sum = today;
+  let sum = newestFirst[0] ?? 0;
   while (covered < newestFirst.length) {
     const nextSum = sum + newestFirst[covered];
     const needed = (covered + 1) * goal;
-    if (nextSum < needed) {
-      return { state: 'extend', coveredDays: covered, nextDays: covered + 1, stepsNeeded: needed - nextSum };
-    }
+    if (nextSum < needed) return { covered, stepsNeeded: needed - nextSum };
     sum = nextSum;
     covered += 1;
   }
-  return { state: 'all', coveredDays: covered };
+  return { covered, stepsNeeded: 0 };
 }
 
 export function describeRetro(r: RetroGoal): string {
@@ -116,7 +135,9 @@ export function describeRetro(r: RetroGoal): string {
       if (r.coveredDays === 1 && r.nextDays === 2) {
         return `Today’s goal done! ${formatCount(r.stepsNeeded)} more steps covers yesterday too.`;
       }
-      return `Last ${r.coveredDays} days covered. ${formatCount(r.stepsNeeded)} more steps covers ${r.nextDays} days.`;
+      return `Last ${r.coveredDays} days covered. ${formatCount(r.stepsNeeded)} more steps covers ${
+        r.nextDays >= r.totalDays ? `all ${r.totalDays}` : r.nextDays
+      } days.`;
     case 'all':
       return `All of the last ${r.coveredDays} days covered.`;
   }

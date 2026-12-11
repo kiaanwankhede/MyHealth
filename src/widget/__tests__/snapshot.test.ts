@@ -7,7 +7,7 @@ describe('buildSnapshot', () => {
     const s = buildSnapshot({
       steps: 12000,
       goal: 10000,
-      retro: { state: 'extend', coveredDays: 1, nextDays: 2, stepsNeeded: 1000 },
+      retro: { state: 'extend', coveredDays: 1, nextDays: 2, totalDays: 100, stepsNeeded: 1000 },
       trendKg: 82.71,
       progress: {
         trendKg: 82.7,

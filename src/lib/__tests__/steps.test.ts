@@ -27,6 +27,7 @@ describe('retroGoal', () => {
       state: 'extend',
       coveredDays: 1,
       nextDays: 2,
+      totalDays: 3,
       stepsNeeded: 1000,
     });
   });
@@ -37,6 +38,7 @@ describe('retroGoal', () => {
       state: 'extend',
       coveredDays: 3,
       nextDays: 4,
+      totalDays: 5,
       stepsNeeded: 8000,
     });
   });
@@ -44,6 +46,17 @@ describe('retroGoal', () => {
   it('stops at the first window that falls short, even if a longer one would pass', () => {
     // 2 days fails (11,000 + 0 < 20,000) although 3 days (41,000) would pass.
     expect(retroGoal([11000, 0, 30000], GOAL)).toMatchObject({ state: 'extend', coveredDays: 1 });
+  });
+
+  it('says where the window jumps to once the shortfall is paid off', () => {
+    // The weak day blocks everything behind it; 9,000 more steps clears it and the strong day follows.
+    expect(retroGoal([11000, 0, 30000], GOAL)).toEqual({
+      state: 'extend',
+      coveredDays: 1,
+      nextDays: 3,
+      totalDays: 3,
+      stepsNeeded: 9000,
+    });
   });
 
   it('reports when every day with data is covered', () => {
@@ -58,11 +71,14 @@ describe('retroGoal', () => {
 describe('describeRetro', () => {
   it('words each state', () => {
     expect(describeRetro({ state: 'today', stepsNeeded: 2158 })).toBe('2,158 steps to go for today’s goal.');
-    expect(describeRetro({ state: 'extend', coveredDays: 1, nextDays: 2, stepsNeeded: 1000 })).toBe(
+    expect(describeRetro({ state: 'extend', coveredDays: 1, nextDays: 2, totalDays: 5, stepsNeeded: 1000 })).toBe(
       'Today’s goal done! 1,000 more steps covers yesterday too.',
     );
-    expect(describeRetro({ state: 'extend', coveredDays: 3, nextDays: 4, stepsNeeded: 8000 })).toBe(
+    expect(describeRetro({ state: 'extend', coveredDays: 3, nextDays: 4, totalDays: 9, stepsNeeded: 8000 })).toBe(
       'Last 3 days covered. 8,000 more steps covers 4 days.',
+    );
+    expect(describeRetro({ state: 'extend', coveredDays: 161, nextDays: 345, totalDays: 345, stepsNeeded: 1588 })).toBe(
+      'Last 161 days covered. 1,588 more steps covers all 345 days.',
     );
     expect(describeRetro({ state: 'all', coveredDays: 30 })).toBe('All of the last 30 days covered.');
   });

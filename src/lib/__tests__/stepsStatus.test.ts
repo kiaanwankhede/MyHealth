@@ -10,7 +10,7 @@ describe('stepsStatusContent', () => {
 
   it('adds the retro days once the goal is met', () => {
     expect(
-      stepsStatusContent(10649, 9700, { state: 'extend', coveredDays: 62, nextDays: 63, stepsNeeded: 4740 }),
+      stepsStatusContent(10649, 9700, { state: 'extend', coveredDays: 62, nextDays: 63, totalDays: 100, stepsNeeded: 4740 }),
     ).toEqual({ title: '10,649 steps today', body: 'Goal 9,700 done · Retro: 62 days' });
   });
 
