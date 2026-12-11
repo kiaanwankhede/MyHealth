@@ -106,8 +106,7 @@ export default function DayByDayScreen() {
               <Text style={styles.boundaryTitle}>Coverage stops here</Text>
               <Text style={styles.boundaryBody}>
                 {formatDayHeading(next.row.date)} had {formatCount(next.row.steps)} steps.{' '}
-                {formatCount(next.stepsNeeded)} more steps today would cover{' '}
-                {next.nextDays >= out.rows.length ? `all ${out.rows.length}` : next.nextDays} days.
+                {formatCount(next.stepsNeeded)} more steps today would cover {next.nextDays} days.
               </Text>
             </View>
           );
