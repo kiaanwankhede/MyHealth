@@ -1,5 +1,7 @@
-// Backup file format: everything Sehat stores itself, as JSON. Steps and weight live in
-// Health Connect and are not included. Pure functions only.
+// Backup file format: everything Sehat stores itself, as JSON. Weight lives in Health Connect
+// and is not included. Daily step totals are added for reference (to check the retro goal
+// against real numbers) but are never restored: Health Connect stays their source.
+// Pure functions only.
 
 import { fromISODate, toISODate } from './dates';
 import type { Goal } from './goal';
@@ -38,9 +40,14 @@ type BackupFile = {
   }[];
   doses?: TakenDose[];
   settings: Record<string, string>;
+  /** Reference only; ignored on restore. */
+  steps?: { date: string; steps: number }[];
 };
 
-export function toBackupJson(data: BackupData, now: Date): string {
+/** Daily step totals to include for reference, oldest first. */
+export type StepsForBackup = { date: Date; steps: number }[];
+
+export function toBackupJson(data: BackupData, now: Date, steps: StepsForBackup = []): string {
   const file: BackupFile = {
     app: 'sehat',
     version: BACKUP_VERSION,
@@ -65,6 +72,7 @@ export function toBackupJson(data: BackupData, now: Date): string {
     })),
     doses: data.doses,
     settings: data.settings,
+    steps: steps.map((d) => ({ date: toISODate(d.date), steps: d.steps })),
   };
   return JSON.stringify(file, null, 2);
 }

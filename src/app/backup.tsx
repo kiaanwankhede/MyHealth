@@ -4,8 +4,9 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { readBackupData, restoreBackupData } from '../db/database';
 import { useProfile } from '../db/profile';
-import { labReportsCsv, parseBackupJson, toBackupJson } from '../lib/backup';
-import { formatDate, toISODate } from '../lib/dates';
+import { getHealthConnectStatus, readDailySteps } from '../health/healthConnect';
+import { labReportsCsv, parseBackupJson, toBackupJson, type StepsForBackup } from '../lib/backup';
+import { calendarDaysBetween, formatDate, toISODate } from '../lib/dates';
 import { pickTextFile, shareTextFile } from '../lib/share';
 import { colors, radius } from '../theme';
 
@@ -30,7 +31,16 @@ export default function BackupScreen() {
   const backUp = () =>
     run(async () => {
       const now = new Date();
-      const json = toBackupJson(await readBackupData(db), now);
+      // Daily steps since 1 January, for reference. A backup still works without Health Connect.
+      let steps: StepsForBackup = [];
+      try {
+        if ((await getHealthConnectStatus()) === 'ready') {
+          steps = await readDailySteps(calendarDaysBetween(new Date(now.getFullYear(), 0, 1), now) + 1, now);
+        }
+      } catch {
+        steps = [];
+      }
+      const json = toBackupJson(await readBackupData(db), now, steps);
       await shareTextFile(
         `sehat-backup-${toISODate(now)}.json`,
         json,

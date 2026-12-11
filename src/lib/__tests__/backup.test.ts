@@ -35,6 +35,18 @@ describe('backup', () => {
     expect(parseBackupJson(toBackupJson(data, new Date()))).toEqual(data);
   });
 
+  it('includes daily steps for reference but never restores them', () => {
+    const json = toBackupJson(data, new Date(), [
+      { date: new Date(2026, 6, 3), steps: 4120 },
+      { date: new Date(2026, 6, 4), steps: 11500 },
+    ]);
+    expect(JSON.parse(json).steps).toEqual([
+      { date: '2026-07-03', steps: 4120 },
+      { date: '2026-07-04', steps: 11500 },
+    ]);
+    expect(parseBackupJson(json)).toEqual(data);
+  });
+
   it('reads older backups without medicines', () => {
     const text = '{"app":"sehat","version":1,"goals":[],"labReports":[],"waist":[],"settings":{}}';
     expect(parseBackupJson(text)).toMatchObject({ medicines: [], doses: [] });
